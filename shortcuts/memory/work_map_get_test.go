@@ -29,7 +29,7 @@ func TestWorkMapGetRoot(t *testing.T) {
 	require.JSONEq(t, `{"memory_key":"work_context_map","payload_mode":"node","variant_key":"4"}`, string(stub.CapturedBody))
 	require.JSONEq(t, `{"ok":true,"identity":"user","data":{"memory_key":"work_map","payload":"# 工作地图\n项目 [P1]\n\n## 引用\nP1=proj_reading"}}`, stdout.String())
 	require.Empty(t, stderr.String())
-	assertMemoryLaneHeader(t, stub.CapturedHeaders, "")
+	assertMemoryLaneHeader(t, stub.CapturedHeaders, "ppe_memory_build_283")
 }
 
 func TestWorkMapGetBatch(t *testing.T) {
@@ -87,8 +87,14 @@ func TestWorkMapGetBatch(t *testing.T) {
 			require.Equal(t, "node", request.PayloadMode)
 			require.Equal(t, "4", request.VariantKey)
 			require.Equal(t, tc.keys, request.SubKeys)
+			assertMemoryLaneHeader(t, stub.CapturedHeaders, "ppe_memory_build_283")
 		})
 	}
+}
+
+func TestWorkMapHeadersRespectExplicitLane(t *testing.T) {
+	t.Setenv(envMemoryTTEnv, " other_memory_lane ")
+	assertMemoryLaneHeader(t, workMapHeaders(), "other_memory_lane")
 }
 
 func TestWorkMapGetRequestErrors(t *testing.T) {

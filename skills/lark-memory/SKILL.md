@@ -1,7 +1,7 @@
 ---
 name: lark-memory
-version: 0.1.9
-description: "Route Memory Hub requests when no command-specific memory-* skill was explicitly selected. Use for long-term context, preferences, history, project background, and choosing among Memory or Graph operations."
+version: 0.1.10
+description: "Route requests for long-term context, preferences, history, and Memory Graph. Use the work map when asked to open it, list the user's projects, identify which project a task belongs to, or locate project materials missing from the conversation."
 metadata:
   requires:
     bins: ["lark-memory-cli"]
@@ -17,6 +17,7 @@ metadata:
 使用本 skill：
 
 - 用户提到 memory、记忆、偏好、长期上下文、历史决策、项目背景。
+- 用户想梳理手上的项目、确认一件事归哪个项目，或找回项目的设计稿、讨论和会议出处。
 - 当前任务缺少用户长期偏好、团队约定或历史背景，且这些信息不应从实时系统推断。
 - 需要先发现有哪些可读 memory，再按最小必要原则读取其中一个。
 
@@ -30,8 +31,9 @@ metadata:
 
 - 用户显式选择 `memory-list`、`memory-get`、`memory-graph-range`、`memory-graph-one-hop`、
   `memory-graph-search` 或 `memory-writing-style` 时，优先遵循对应的命令 skill；本 skill 仅作为总路由和共享契约。
-- 查询可见 memory 或读取 memory 快照、偏好、长期上下文：使用 `+list` / `+get`。
-- 查工作地图时使用 `memory +get --memory-key work_map`，按 [memory-get](../memory-get/SKILL.md) 从根图展开相关项目或工作流。
+- 用户说“打开工作地图”“我手上有哪些项目”，或回答问题需要先定位所属项目、找到缺少的项目材料时，直接用 `memory +get --memory-key work_map` 读根图。后续按 [memory-get](../memory-get/SKILL.md) 选择子图或原文。
+- 用户给了文档链接、会话或会议 ID，让你总结或核对内容时，直接用对应的飞书工具读原文。如果当前对话已经有回答所需的事实，直接使用。
+- 用户想看有哪些记忆时，用 `memory +list` 返回目录。需要读取普通记忆时，已知 key 就用 `+get`，未知则先按目录的 `name`、`description` 选择。
 - 仅当用户明确要求查询历史 Memory Graph 节点或边时使用 `memory +graph-range`；不得用
   `+list` / `+get` 替代 Graph 查询。
 - `memory +graph-query` 已移除；所有调用必须使用 `memory +graph-range`。
@@ -39,11 +41,11 @@ metadata:
   不得用 SourceID 猜 RootID，不得由 CLI 自动循环多跳。
 - 用户选择 `memory-graph-search` 或输入 `memory graph search <query>` 时，改用独立的
   `memory-graph-search` skill。
-- 用户选择 `memory-writing-style` 或要求按自己的风格总结、写作、改写时，改用该 Skill；其名称后的文本即用户请求。
+- 用户显式选择 `memory-writing-style` 时，将其名称后的文本作为写作请求。用户要求按自己的风格总结、写作或改写时也用这个 Skill。例如“按我的风格写项目周报”，项目事实已经给齐就直接写；还需梳理涉及哪些项目或找材料时，再读工作地图。
 
-## List/Get 流程
+## 普通 Memory 的 List/Get 流程
 
-1. 先列出当前用户可见的 memory：
+1. 需要发现 key 或查询可用 variant 时，先列出当前用户可见的 memory：
 
 ```bash
 lark-memory-cli memory +list --as user --format json
@@ -132,7 +134,7 @@ lark-memory-cli memory +get --memory-key <memory_key> --payload-mode metadata --
 
 ## 安全规则
 
-- 最小读取：读取快照时先 list，再 get 一个最相关 memory；明确的 Graph 查询直接按上述契约执行。
+- 最小读取：按任务选择一个相关入口。工作地图直接读根图；普通记忆按需查目录；明确的 Graph 查询按上述契约执行。
 - 最小披露：只在答案里使用必要结论，不展开无关原文。
 - 不写入：除非用户明确要求，不把 memory 或 Graph 详情保存到代码、文档、日志或长期存储。
 - Graph 详情不得批量复述，只披露完成当前任务所必需的信息。

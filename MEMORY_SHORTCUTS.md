@@ -10,7 +10,8 @@
 - `lark-memory-cli memory +writing-style`
 
 这六个 shortcut 使用用户身份调用，需要 `memory:hub` scope。当前 Memory Hub 默认调用线上
-OpenAPI 域名；`+list`、`+get`、`+graph-range`、`+graph-one-hop` 默认不发送 `x-tt-env`。
+OpenAPI 域名；`+list`、普通 `+get`、`+graph-range`、`+graph-one-hop` 默认不发送 `x-tt-env`。
+`+get --memory-key work_map` 默认使用 `ppe_memory_build_283`。
 `+graph-search` 仅身份转换、问答 FaaS 默认使用 `ppe_memory_hub`，其内部 Graph 请求不带泳道头。
 `+writing-style` 默认读取 `ppe_memory_schema`。显式设置非空 `LARKSUITE_CLI_MEMORY_TT_ENV`
 可为直接命令和 writing-style 指定泳道；对 Graph Search 只覆盖前置 FaaS。
@@ -263,7 +264,7 @@ lark-memory-cli memory +get --as user \
 
 ## 读取工作地图
 
-先读根图，再按问题选择需要展开的子图。
+用户要求打开工作地图、梳理手上的项目，或需要先确定某件事归哪个项目、去哪里找项目材料时，直接用 `work_map` 读根图。已有待总结的飞书链接就直接读原文；想看有哪些记忆则用 `memory +list`。
 
 ```bash
 lark-memory-cli memory +get --memory-key work_map --as user
@@ -272,12 +273,13 @@ lark-memory-cli memory +get --memory-key work_map --as user \
 ```
 
 - 根图和子图默认使用 `variant_key="4"`。可传 `--variant-key` 覆盖，同一张图用相同的 variant 读取根图和子图。
+- 根图和子图默认走 PPE 泳道 `ppe_memory_build_283`。非空 `LARKSUITE_CLI_MEMORY_TT_ENV` 可以覆盖泳道。
 - 省略 `--sub-key` 时，`data.payload` 是根图 Markdown。正文能回答就直接答。需要项目或工作流详情时，把对应的 `node_id` 原样传给 `--sub-key`。旧图若用 `[P1]` 标出项目，从本图引用表取键。
 - 重复 `--sub-key` 可一次读取最多 50 张子图。`data.items` 按请求顺序返回，传一个键也使用数组。
 - 每项用 `ok` 判断是否可读。任一项失败时，命令以非零状态退出，标准输出仍保留全部逐项结果。根图失败和批量请求整体失败通过标准错误输出。CLI 校验响应失败时，会把可读取的网关 Log ID 写入对应错误的 `log_id`。
 - 要核对原文时，从当前页的引用表取参数，用 `lark-cli` 读取。根图给了来源就可以直接打开。批量读取时，每个成功项的 `payload` 单独解析；若编号重复、缺行或缺少标识，指出哪条来源无法核实。
 
-工作地图输出 JSON，请求固定使用 `payload_mode=node`。`--dry-run` 可检查发送到 Memory Hub 的请求体。
+工作地图输出 JSON，请求固定使用 `payload_mode=node`。`--dry-run` 可检查请求体和 `x-tt-env`。
 
 **Markdown 生成约定**
 

@@ -19,7 +19,7 @@ const getMemoryAPIPath = memoryAPIBasePath + "/get_memory"
 var MemoryGet = common.Shortcut{
 	Service:     memoryService,
 	Command:     "+get",
-	Description: "Get one Memory Hub entry by memory key",
+	Description: "Read a Memory Hub entry by key. Use work_map to list the user's projects, identify a task's project, or locate its source material.",
 	Risk:        "read",
 	Scopes:      []string{memoryScope},
 	AuthTypes:   []string{"user"},
@@ -27,7 +27,8 @@ var MemoryGet = common.Shortcut{
 	Tips: []string{
 		"Example: lark-cli memory +get --memory-key personal_memory_snapshot --as user",
 		"Example: lark-cli memory +get --memory-key work_map --sub-key projects/map-protocol --as user",
-		"Tip: work_map reads the root by default. Repeat --sub-key to read up to 50 subgraphs.",
+		"Tip: For work_map, read the root first. Repeat --sub-key to read up to 50 relevant subgraphs. If the user supplies a source link to summarize, open it directly.",
+		"Tip: work_map defaults to " + workMapDefaultTTEnv + "; " + envMemoryTTEnv + " overrides the lane.",
 		"Tip: --payload-mode defaults to full for other memory keys.",
 	},
 	Flags: []common.Flag{
@@ -52,10 +53,14 @@ var MemoryGet = common.Shortcut{
 		return nil
 	},
 	DryRun: func(ctx context.Context, rctx *common.RuntimeContext) *common.DryRunAPI {
-		return common.NewDryRunAPI().
+		plan := common.NewDryRunAPI().
 			POST(getMemoryAPIPath).
 			Desc("Get one Memory Hub entry").
 			Body(buildGetMemoryBody(rctx))
+		if strings.TrimSpace(rctx.Str("memory-key")) == workMapMemoryKey {
+			plan.Set("headers", map[string]string{"X-Tt-Env": workMapHeaders().Get("X-Tt-Env")})
+		}
+		return plan
 	},
 	Execute: func(ctx context.Context, rctx *common.RuntimeContext) error {
 		body := buildGetMemoryBody(rctx)

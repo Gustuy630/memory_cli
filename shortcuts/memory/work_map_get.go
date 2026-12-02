@@ -18,6 +18,7 @@ const (
 	workMapMemoryKey      = "work_map"
 	workMapHubMemoryKey   = "work_context_map"
 	workMapDefaultVariant = "4"
+	workMapDefaultTTEnv   = "ppe_memory_build_283"
 	payloadModeNode       = "node"
 	workMapBatchLimit     = 50
 )
@@ -74,8 +75,16 @@ func validateWorkMapGet(rctx *common.RuntimeContext) error {
 	return nil
 }
 
+func workMapHeaders() http.Header {
+	headers := memoryExtraHeaders()
+	if headers.Get("X-Tt-Env") == "" {
+		headers.Set("X-Tt-Env", workMapDefaultTTEnv)
+	}
+	return headers
+}
+
 func getWorkMap(ctx context.Context, rctx *common.RuntimeContext, body map[string]interface{}, subKeys []string) error {
-	resp, err := requestMemoryAPI(rctx, ctx, http.MethodPost, getMemoryAPIPath, body, memoryExtraHeaders())
+	resp, err := requestMemoryAPI(rctx, ctx, http.MethodPost, getMemoryAPIPath, body, workMapHeaders())
 	if err != nil {
 		return err
 	}
