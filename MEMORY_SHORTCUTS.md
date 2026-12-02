@@ -226,7 +226,7 @@ lark-memory-cli memory +list --as user --format json \
 
 ## 获取单个 Memory
 
-`+get` 默认返回完整 payload。
+普通 Memory 的 `+get` 默认返回完整 payload。
 
 读取前先根据 `memory +list` 的返回选择 variant：
 
@@ -260,6 +260,40 @@ lark-memory-cli memory +get --as user \
 ```
 
 `--payload-mode` 支持 `metadata`、`summary`、`full`，默认值是 `full`。
+
+## 读取工作地图
+
+先读根图，再按问题选择需要展开的子图。
+
+```bash
+lark-memory-cli memory +get --memory-key work_map --as user
+lark-memory-cli memory +get --memory-key work_map --as user \
+  --sub-key projects/map-protocol --sub-key workflows/oncall
+```
+
+- 根图和子图默认使用 `variant_key="4"`。可传 `--variant-key` 覆盖，同一张图用相同的 variant 读取根图和子图。
+- 省略 `--sub-key` 时，`data.payload` 是根图 Markdown。正文能回答就直接答。需要项目或工作流详情时，把对应的 `node_id` 原样传给 `--sub-key`。旧图若用 `[P1]` 标出项目，从本图引用表取键。
+- 重复 `--sub-key` 可一次读取最多 50 张子图。`data.items` 按请求顺序返回，传一个键也使用数组。
+- 每项用 `ok` 判断是否可读。任一项失败时，命令以非零状态退出，标准输出仍保留全部逐项结果。根图失败和批量请求整体失败通过标准错误输出。CLI 校验响应失败时，会把可读取的网关 Log ID 写入对应错误的 `log_id`。
+- 要核对原文时，从当前页的引用表取参数，用 `lark-cli` 读取。根图给了来源就可以直接打开。批量读取时，每个成功项的 `payload` 单独解析；若编号重复、缺行或缺少标识，指出哪条来源无法核实。
+
+工作地图输出 JSON，请求固定使用 `payload_mode=node`。`--dry-run` 可检查发送到 Memory Hub 的请求体。
+
+**Markdown 生成约定**
+
+项目和工作流入口在正文写明展开条件和 `node_id`。飞书来源写明要核对什么，标题后标编号。引用表只收录 `doc`（`token`）、`chat`（`chat_id`）、`meeting`（`meeting_id`）。生成每一页时，逐个检查正文中的来源编号是否恰好对应本页一行、该行的类型和标识是否齐全。
+
+```markdown
+工作地图读取协议负责根图、子图和原文的读取。
+查项目进展或负责人，展开项目，node_id 为 `projects/map-protocol`。
+核对接口字段，读《工作地图读取协议》[D01]。
+
+## 引用
+
+| 编号 | 类型 | 读取参数 |
+| --- | --- | --- |
+| D01 | doc | doc_type=docx, token=<文档 token> |
+```
 
 ## 获取并应用个人写作风格
 

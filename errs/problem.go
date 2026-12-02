@@ -21,14 +21,15 @@ package errs
 //   - Retryable uses omitempty so only `true` is emitted; consumers treat
 //     absence as false.
 type Problem struct {
-	Category       Category `json:"type"`
-	Subtype        Subtype  `json:"subtype,omitempty"`
-	Code           int      `json:"code,omitempty"`
-	Message        string   `json:"message"`
-	Hint           string   `json:"hint,omitempty"`
-	LogID          string   `json:"log_id,omitempty"`
-	Troubleshooter string   `json:"troubleshooter,omitempty"`
-	Retryable      bool     `json:"retryable,omitempty"`
+	Category          Category `json:"type"`
+	Subtype           Subtype  `json:"subtype,omitempty"`
+	Code              int      `json:"code,omitempty"`
+	Message           string   `json:"message"`
+	Hint              string   `json:"hint,omitempty"`
+	LogID             string   `json:"log_id,omitempty"`
+	Troubleshooter    string   `json:"troubleshooter,omitempty"`
+	Retryable         bool     `json:"retryable,omitempty"`
+	RetryAfterSeconds int      `json:"retry_after_seconds,omitempty"`
 }
 
 // Error satisfies the standard `error` interface. A nil receiver is treated

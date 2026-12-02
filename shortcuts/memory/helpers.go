@@ -23,16 +23,20 @@ func callMemoryAPITypedWithContext(rctx *common.RuntimeContext, callCtx context.
 }
 
 func callMemoryAPITypedWithContextAndHeaders(rctx *common.RuntimeContext, callCtx context.Context, method, apiPath string, body interface{}, headers http.Header) (map[string]interface{}, error) {
+	resp, err := requestMemoryAPI(rctx, callCtx, method, apiPath, body, headers)
+	if err != nil {
+		return nil, err
+	}
+	return rctx.ClassifyAPIResponse(resp)
+}
+
+func requestMemoryAPI(rctx *common.RuntimeContext, callCtx context.Context, method, apiPath string, body interface{}, headers http.Header) (*larkcore.ApiResp, error) {
 	req := &larkcore.ApiReq{
 		HttpMethod: method,
 		ApiPath:    apiPath,
 		Body:       body,
 	}
-	resp, err := rctx.DoAPIWithHeadersContext(callCtx, req, headers)
-	if err != nil {
-		return nil, err
-	}
-	return rctx.ClassifyAPIResponse(resp)
+	return rctx.DoAPIWithHeadersContext(callCtx, req, headers)
 }
 
 func memoryExtraHeaders() http.Header {

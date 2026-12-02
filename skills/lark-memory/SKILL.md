@@ -1,6 +1,6 @@
 ---
 name: lark-memory
-version: 0.1.8
+version: 0.1.9
 description: "Route Memory Hub requests when no command-specific memory-* skill was explicitly selected. Use for long-term context, preferences, history, project background, and choosing among Memory or Graph operations."
 metadata:
   requires:
@@ -31,6 +31,7 @@ metadata:
 - 用户显式选择 `memory-list`、`memory-get`、`memory-graph-range`、`memory-graph-one-hop`、
   `memory-graph-search` 或 `memory-writing-style` 时，优先遵循对应的命令 skill；本 skill 仅作为总路由和共享契约。
 - 查询可见 memory 或读取 memory 快照、偏好、长期上下文：使用 `+list` / `+get`。
+- 查工作地图时使用 `memory +get --memory-key work_map`，按 [memory-get](../memory-get/SKILL.md) 从根图展开相关项目或工作流。
 - 仅当用户明确要求查询历史 Memory Graph 节点或边时使用 `memory +graph-range`；不得用
   `+list` / `+get` 替代 Graph 查询。
 - `memory +graph-query` 已移除；所有调用必须使用 `memory +graph-range`。
@@ -59,7 +60,7 @@ lark-memory-cli memory +list --as user --format json
 lark-memory-cli memory +get --memory-key <memory_key> --variant-key <variant_key> --as user --format json
 ```
 
-本 fork 中 `+get` 的 `--payload-mode` 默认是 `full`。如只需要元信息或摘要，可以显式传：
+普通 Memory 的 `+get` 默认使用 `--payload-mode full`。如只需要元信息或摘要，可以显式传：
 
 ```bash
 lark-memory-cli memory +get --memory-key <memory_key> --payload-mode summary --as user --format json
@@ -89,8 +90,8 @@ lark-memory-cli memory +get --memory-key <memory_key> --payload-mode metadata --
 ## 输出使用规则
 
 - `+list` 重点读取：`memories[].memory_key`、`name`、`variants`、`default_variant_key`、`status`、`description`、`showcase`。
-- 读取 variant 优先级：`agentic_v1` > `default_variant_key` > 服务端默认值；这是 Agent 使用规则，CLI 不会在未传 `--variant-key` 时自动改写。
-- `+get` 重点读取：`memory_key`、`variant_key`、`status`、`payload_type`、`payload`、`metadata`。
+- 普通 Memory 的 variant 依次选 `agentic_v1`、`default_variant_key`、服务端默认值。工作地图默认使用 `4`，可通过 `--variant-key` 覆盖。
+- 普通 Memory 的 `+get` 重点读取：`memory_key`、`variant_key`、`status`、`payload_type`、`payload`、`metadata`。
 - `payload` 可能是 JSON 字符串，具体结构由 `payload_type` 决定；不要在 CLI 层假设统一 schema。
 - `status != ready` 时，不要把内容当作完整事实使用，应向用户说明 memory 尚未就绪或读取失败。
 
