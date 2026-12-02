@@ -50,7 +50,50 @@ func TestMemoryDryRun(t *testing.T) {
 		require.Equal(t, "/open-apis/search/v2/memory_hub/get_memory", gjson.Get(result.Stdout, "api.0.url").String())
 		require.Equal(t, "personal_memory_snapshot", gjson.Get(result.Stdout, "api.0.body.memory_key").String())
 		require.Equal(t, "full", gjson.Get(result.Stdout, "api.0.body.payload_mode").String())
+		require.False(t, gjson.Get(result.Stdout, "api.0.body.variant_key").Exists())
 	})
+
+	for _, tc := range []struct {
+		name        string
+		keys        []string
+		variant     string
+		wantVariant string
+	}{
+		{name: "work map root", wantVariant: "4"},
+		{name: "work map subgraphs in request order", keys: []string{"proj_reading", "project/生成"}, wantVariant: "4"},
+		{name: "work map explicit variant", variant: "5", wantVariant: "5"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			args := []string{"memory", "+get", "--memory-key", "work_map", "--dry-run"}
+			if tc.variant != "" {
+				args = append(args, "--variant-key", tc.variant)
+			}
+			for _, key := range tc.keys {
+				args = append(args, "--sub-key", key)
+			}
+			result, err := clie2e.RunCmd(ctx, clie2e.Request{Args: args, DefaultAs: "user", Format: "json"})
+			require.NoError(t, err)
+			result.AssertExitCode(t, 0)
+			require.Equal(t, "POST", gjson.Get(result.Stdout, "api.0.method").String())
+			require.Equal(t, "/open-apis/search/v2/memory_hub/get_memory", gjson.Get(result.Stdout, "api.0.url").String())
+			body := gjson.Get(result.Stdout, "api.0.body")
+			require.Equal(t, "work_context_map", body.Get("memory_key").String())
+			require.Equal(t, "node", body.Get("payload_mode").String())
+			require.Equal(t, gjson.String, body.Get("variant_key").Type)
+			require.Equal(t, tc.wantVariant, body.Get("variant_key").String())
+			if len(tc.keys) == 0 {
+				require.False(t, body.Get("sub_keys").Exists())
+				return
+			}
+			keys := body.Get("sub_keys").Array()
+			require.Len(t, keys, len(tc.keys))
+			for i, key := range tc.keys {
+				require.Equal(t, key, keys[i].String())
+			}
+		})
+	}
 
 	t.Run("writing style uses the fixed PPE memory", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
