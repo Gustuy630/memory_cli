@@ -11,7 +11,8 @@ shortcuts：
 - `lark-memory-cli memory +writing-style`
 
 这六个命令使用用户身份调用，需要 `memory:hub` scope，默认调用线上 OpenAPI 域名。
-`+list`、`+get`、`+graph-range`、`+graph-one-hop` 默认不发送 `x-tt-env`，由网关按默认路由处理。
+`+list`、普通 `+get`、`+graph-range`、`+graph-one-hop` 默认由网关路由。
+`+get --memory-key work_map` 的根图和子图默认发送 `x-tt-env: ppe_memory_build_283`。
 `+graph-search` 仅 OpenID 转换和知识问答 FaaS 默认使用 `ppe_memory_hub`，内部 GraphQuery/OneHop
 不带泳道头；`+writing-style` 仍默认使用 `ppe_memory_schema`。非空 `LARKSUITE_CLI_MEMORY_TT_ENV`
 可覆盖四个直接命令和 writing-style 的泳道，但对 Graph Search 只覆盖前置 FaaS，不会传入内部
@@ -403,8 +404,8 @@ head -n 5 "$(command -v lark-memory-cli)"
 LARKSUITE_CLI_REMOTE_META="${LARKSUITE_CLI_REMOTE_META:-off}"
 ```
 
-默认请求走线上 OpenAPI 域名。`+list`、`+get`、`+graph-range`、`+graph-one-hop` 默认不发送
-`x-tt-env`。`+graph-search` 仅身份转换、问答 FaaS 默认使用 `ppe_memory_hub`，内部 Graph 请求始终
+默认请求走线上 OpenAPI 域名。`+list`、普通 `+get`、`+graph-range`、`+graph-one-hop` 默认不发送
+`x-tt-env`。`work_map` 默认走 `ppe_memory_build_283`。`+graph-search` 仅身份转换、问答 FaaS 默认使用 `ppe_memory_hub`，内部 Graph 请求始终
 不继承泳道。`+writing-style` 默认使用 `ppe_memory_schema`。入口域名与泳道是独立配置；需要覆盖时才显式设置：
 
 ```bash

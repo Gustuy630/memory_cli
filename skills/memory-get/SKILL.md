@@ -1,7 +1,7 @@
 ---
 name: memory-get
-version: 0.3.0
-description: "Read a Memory Hub entry or the current user's work map, including referenced project and workflow subgraphs. Use for a specific Memory payload, summary, or metadata record."
+version: 0.3.1
+description: "Read a specific Memory Hub entry by key. Choose work_map to open the user's work map, list their projects, identify which project a task belongs to, or locate missing project documents, discussions, or meetings."
 metadata:
   requires:
     bins: ["lark-memory-cli"]
@@ -10,9 +10,9 @@ metadata:
 
 # Memory Get
 
-Require a reliable `memory_key`; never guess one. If it is missing, use `memory-list` to discover the
-available keys first. For ordinary Memory entries, prefer `agentic_v1`, then `default_variant_key`, then
-the service default.
+For project discovery, use the known key `work_map` directly. For an ordinary Memory entry whose key is unknown,
+use `memory-list` and select the entry by its name and description. For ordinary Memory entries, prefer
+`agentic_v1`, then `default_variant_key`, then the service default.
 
 Run one of:
 
@@ -29,7 +29,7 @@ authorization failures, follow `../lark-shared/SKILL.md`; do not switch to bot i
 
 ## Work map
 
-Use `work_map` when the user asks for the work map. Read the root before opening a project or workflow.
+Read the root when the user asks for the map or a project overview, or when the conversation lacks the project or source needed to answer. For example, “Where is the design doc for the CLI project I worked on?” can start here. “Summarize this design doc” with a link goes straight to the document. Use facts already in the conversation when they suffice.
 
 ```bash
 lark-memory-cli memory +get --memory-key work_map --as user
@@ -51,5 +51,6 @@ lark-memory-cli memory +get --memory-key work_map --as user \
 - For `api/not_found` on a subgraph, read the root again once to verify the key. Retry only errors marked `retryable: true`, following `retry_after_seconds` when present.
 - When reporting `internal/invalid_response`, include the error's `log_id` if present.
 
-By default this command sends no lane header. Only an explicitly set, nonblank
-`LARKSUITE_CLI_MEMORY_TT_ENV` adds `x-tt-env`; do not select a lane unless the user requests one.
+Work map root and subgraph requests default to `x-tt-env: ppe_memory_build_283`.
+Other memory keys use gateway routing by default. A nonblank `LARKSUITE_CLI_MEMORY_TT_ENV`
+overrides the lane. Use the same lane for the root and subgraphs.

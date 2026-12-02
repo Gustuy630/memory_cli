@@ -51,6 +51,7 @@ func TestMemoryDryRun(t *testing.T) {
 		require.Equal(t, "personal_memory_snapshot", gjson.Get(result.Stdout, "api.0.body.memory_key").String())
 		require.Equal(t, "full", gjson.Get(result.Stdout, "api.0.body.payload_mode").String())
 		require.False(t, gjson.Get(result.Stdout, "api.0.body.variant_key").Exists())
+		require.False(t, gjson.Get(result.Stdout, "headers.X-Tt-Env").Exists())
 	})
 
 	for _, tc := range []struct {
@@ -58,14 +59,17 @@ func TestMemoryDryRun(t *testing.T) {
 		keys        []string
 		variant     string
 		wantVariant string
+		override    string
 	}{
 		{name: "work map root", wantVariant: "4"},
 		{name: "work map subgraphs in request order", keys: []string{"proj_reading", "project/生成"}, wantVariant: "4"},
 		{name: "work map explicit variant", variant: "5", wantVariant: "5"},
+		{name: "work map explicit lane", override: "another_ppe_lane", wantVariant: "4"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
+			t.Setenv("LARKSUITE_CLI_MEMORY_TT_ENV", tc.override)
 			args := []string{"memory", "+get", "--memory-key", "work_map", "--dry-run"}
 			if tc.variant != "" {
 				args = append(args, "--variant-key", tc.variant)
@@ -78,6 +82,11 @@ func TestMemoryDryRun(t *testing.T) {
 			result.AssertExitCode(t, 0)
 			require.Equal(t, "POST", gjson.Get(result.Stdout, "api.0.method").String())
 			require.Equal(t, "/open-apis/search/v2/memory_hub/get_memory", gjson.Get(result.Stdout, "api.0.url").String())
+			wantLane := "ppe_memory_build_283"
+			if tc.override != "" {
+				wantLane = tc.override
+			}
+			require.Equal(t, wantLane, gjson.Get(result.Stdout, "headers.X-Tt-Env").String())
 			body := gjson.Get(result.Stdout, "api.0.body")
 			require.Equal(t, "work_context_map", body.Get("memory_key").String())
 			require.Equal(t, "node", body.Get("payload_mode").String())
